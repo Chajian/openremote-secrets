@@ -1,4 +1,5 @@
-import { idPattern, localAction, states } from './common.mjs';
+import { idPattern, states } from './common.mjs';
+import { actionIds } from './executors/catalog.mjs';
 import { kinds } from './vault.mjs';
 
 export const object = (properties, required = Object.keys(properties)) => ({
@@ -67,17 +68,23 @@ export const step = { type: 'string', enum: [
 ] };
 export const stepup = object({ operation: step, objectId: string(1, 1024) }, ['operation']);
 export const stepPayload = entries => object({ ...entries, proof: authenticate });
-export const requestParams = object({ volumeRef: { type: 'string', const: 'root' } });
+export const requestParams = { anyOf: [object({ volumeRef: { type: 'string', const: 'root' } }), empty] };
+export const actionId = { type: 'string', enum: actionIds };
 export const target = object({ id: uuid, alias, fixture, secretId: uuid });
 export const action = object({
-  actionId: { type: 'string', const: localAction }, targetRef: uuid, alias, params: requestParams,
+  actionId, targetRef: uuid, alias, params: requestParams,
 });
 export const request = object({
-  id: uuid, actionId: { type: 'string', const: localAction }, targetRef: uuid, targetAlias: alias, version,
-  client: text, params: requestParams, source: { type: 'string', const: 'local' },
-  permission: { type: 'string', const: 'read-only' }, maxUses: { type: 'integer', const: 1 },
+  id: uuid, actionId, targetRef: uuid, targetAlias: alias, version,
+  client: text, params: requestParams, source: { type: 'string', enum: ['local', 'core'] },
+  permission: { type: 'string', enum: ['read-only', 'assign-existing'] },
+  targetPolicy: object({ hostFingerprint: text, projectId: number, sourceProjectId: number, runnerId: number }, []),
+  maxUses: { type: 'integer', const: 1 },
   expiresAt: number, createdAt: number, state: { type: 'string', enum: states }, reasonCode: nullable(text),
-  result: nullable(object({ capacityBytes: number, usedBytes: number, availableBytes: number })),
+  result: nullable({ anyOf: [
+    object({ capacityBytes: number, usedBytes: number, availableBytes: number }),
+    object({ projectId: number, runnerId: number, relation: { type: 'string', enum: ['ALREADY_PRESENT', 'ASSIGNED', 'CONFIRMED_PRESENT'] } }),
+  ] }),
 });
 export const auditEvent = object({
   recordedAt: number, event: text, objectId: nullable(uuid), action: nullable(text),

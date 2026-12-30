@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { Fault, expired, forbidden, invalid, localAction, overloaded, unavailable } from './common.mjs';
+import { Fault, expired, forbidden, invalid, overloaded, unavailable } from './common.mjs';
 import { Identity } from './identity.mjs';
 import { Vault } from './vault.mjs';
 import { RequestQueue } from './requests.mjs';
@@ -16,7 +16,7 @@ const assets = [
 ];
 
 export async function createApp({
-  db, config, kms, clock = Date.now, fixtures, https, worker = true, describe, log = () => {},
+  db, config, kms, clock = Date.now, fixtures, executors, integration, https, worker = true, describe, log = () => {},
 }) {
   if (fixtures && config.environment !== 'test') throw Error('Fixtures require the isolated test environment');
   if (kms.keyId !== config.keyId) throw Error('Configured provider key mismatch');
@@ -35,7 +35,7 @@ export async function createApp({
   });
   const identity = new Identity({ db, config, clock });
   const vault = new Vault({ db, config, kms, clock, fixtures });
-  const queue = new RequestQueue({ db, config, kms, clock, fixtures });
+  const queue = new RequestQueue({ db, config, kms, clock, fixtures, executors, integration });
   const limits = new Map();
   let limitWindow = -1;
 
@@ -204,6 +204,9 @@ export async function createApp({
   route('GET', '/v1/targets/fixtures', 'List server-configured synthetic targets in the test harness', {
     replySchema: schema.list(schema.fixture),
   }, () => queue.fixtureList());
+  route('GET', '/v1/targets/policies', 'List approved configured target references and matching credential kinds', {
+    replySchema: schema.list(schema.object({ ref: schema.fixture, kind: schema.credentialKind, actionId: schema.actionId })),
+  }, () => [...queue.catalog].map(([ref, policy]) => ({ ref, kind: policy.kind, actionId: policy.actionId })));
   route('GET', '/v1/targets', 'List this owner’s targets', {
     replySchema: schema.list(schema.target),
   }, ({ current }) => queue.targets(current.owner_id));
@@ -219,36 +222,61 @@ export async function createApp({
   }, ({ current }) => queue.actions(current.owner_id));
   route('POST', '/v1/requests', 'Persist an idempotent operation request', {
     body: schema.object({
-      requestKey: schema.uuid, actionId: { type: 'string', const: localAction },
+      requestKey: schema.uuid, actionId: schema.actionId,
       targetRef: schema.uuid, params: schema.requestParams,
     }),
     replySchema: schema.request, status: 202,
   }, ({ current, body }) => queue.create(current.owner_id, body));
   route('GET', '/v1/requests', 'List this owner’s approval and execution history', {
     replySchema: schema.list(schema.request),
-  }, ({ current }) => queue.list(current.owner_id));
+  }, async ({ current }) => {
+    let permitCore = false;
+    if (integration) {
+      try { permitCore = Boolean(await integration.browser(current)); } catch { /* Local history remains available. */ }
+    }
+    return queue.list(current.owner_id, permitCore);
+  });
   route('GET', '/v1/requests/:id', 'Read request state and any unexpired allowlisted result', {
     params: schema.idParam, replySchema: schema.request,
-  }, ({ current, id }) => queue.get(current.owner_id, id));
+  }, async ({ current, id }) => queue.view((await queue.forBrowser(current, id)).row));
   route('POST', '/v1/requests/:id/challenge', 'Bind a new passkey challenge to the immutable request', {
     params: schema.idParam, body: schema.empty, replySchema: schema.options,
-  }, ({ current, id }) => {
+  }, async ({ current, id }) => {
+    await queue.forBrowser(current, id, true);
     const row = queue.pending(current.owner_id, id);
     return identity.authentication(current, 'approval', row.digest, row.expires_at);
   });
   route('POST', '/v1/requests/:id/approve', 'Verify and approve a request exactly once', {
     params: schema.idParam, body: schema.authenticate, replySchema: schema.request,
   }, async ({ current, id, body }) => {
+    const { web } = await queue.forBrowser(current, id, true);
     const row = queue.pending(current.owner_id, id);
     const verifier = await identity.authorize(current, 'approval', row.digest, body);
     if (row.expires_at <= clock()) throw expired();
-    return queue.approve(current, verifier, row);
+    return queue.approve(current, verifier, row, web);
   });
   for (const decision of ['deny', 'cancel']) {
     route('POST', '/v1/requests/:id/' + decision, 'Record owner decision ' + decision, {
       params: schema.idParam, body: schema.empty, replySchema: schema.request,
-    }, ({ current, id }) => queue.reject(current.owner_id, id, decision));
+    }, async ({ current, id }) => {
+      await queue.forBrowser(current, id);
+      return queue.reject(current.owner_id, id, decision);
+    });
   }
+  route('POST', '/v1/requests/:id/reconcile/challenge', 'Bind a read-only reconciliation challenge', {
+    params: schema.idParam, body: schema.empty, replySchema: schema.options,
+  }, async ({ current, id }) => {
+    const { row } = await queue.forBrowser(current, id);
+    if (row.state !== 'UNKNOWN' || !queue.catalog.get(row.fixture)?.reconcile) throw forbidden();
+    return identity.authentication(current, 'reconcile', row.digest);
+  });
+  route('POST', '/v1/requests/:id/reconcile', 'Observe existing upstream assignment without reissuing it', {
+    params: schema.idParam, body: schema.authenticate, replySchema: schema.request,
+  }, async ({ current, id, body }) => {
+    const { row } = await queue.forBrowser(current, id);
+    await identity.authorize(current, 'reconcile', row.digest, body);
+    return queue.reconcile(current, row);
+  });
   route('GET', '/v1/audit', 'List this owner’s recent allowlisted audit events', {
     replySchema: schema.list(schema.auditEvent),
   }, ({ current }) => db.prepare(
@@ -256,16 +284,43 @@ export async function createApp({
     'FROM audit WHERE owner_id=? ORDER BY id DESC LIMIT 100',
   ).all(current.owner_id));
 
+  route('GET', '/v1/features', 'Report whether the current account can verify its Core identity', {
+    replySchema: schema.object({ enabled: schema.boolean, linked: schema.boolean }),
+  }, async ({ current }) => {
+    let linked = false;
+    try { linked = Boolean(await integration?.browser(current)); } catch {}
+    return { enabled: Boolean(integration && integration.settings.localOwnerId === current.owner_id), linked };
+  });
+  if (integration) {
+    route('POST', '/v1/integrations/core/begin', 'Begin explicit Core browser verification', {
+      body: schema.object({ returnId: schema.uuid }, []), replySchema: schema.object({ url: schema.string(1, 500) }),
+    }, ({ current, reply, body }) => integration.beginBrowser(current, reply, body.returnId));
+    app.get('/integrations/core/callback', (request, reply) => integration.finishBrowser(request, reply));
+  }
+
   if (worker) {
     let tick;
+    let coreTick;
+    let reportAgain = 0;
     const timer = setInterval(() => {
       if (tick) return;
       tick = queue.tick().catch(() => log({ code: 'QUEUE_FAILURE' })).finally(() => { tick = undefined; });
     }, 250);
     timer.unref();
+    const coreTimer = integration ? setInterval(() => {
+      if (!coreTick) coreTick = queue.tickCore().catch(() => {
+        if (clock() >= reportAgain) {
+          reportAgain = clock() + 60_000;
+          log({ code: 'CORE_RECHECK_UNAVAILABLE' });
+        }
+      })
+        .finally(() => { coreTick = undefined; });
+    }, 500) : undefined;
+    coreTimer?.unref();
     app.addHook('onClose', async () => {
       clearInterval(timer);
-      await tick;
+      if (coreTimer) clearInterval(coreTimer);
+      await Promise.all([tick, coreTick]);
     });
   }
   await app.ready();

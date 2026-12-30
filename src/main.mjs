@@ -7,6 +7,8 @@ import { awsProvider, guardProvider } from './kms.mjs';
 import { backupDb, openDb, recoverRequests, servingLock } from './db.mjs';
 import { freezeOwner, issueBootstrap } from './identity.mjs';
 import { createApp } from './app.mjs';
+import { CoreIntegration, readCoreSettings } from './core-integration.mjs';
+import { deployedCatalog } from './executors/catalog.mjs';
 
 process.umask(0o077);
 
@@ -21,11 +23,20 @@ async function serve(config) {
     db = openDb(config);
     recoverRequests(db, Date.now());
     const kms = guardProvider(awsProvider(config));
-    const { app } = await createApp({ db, config, kms, log: emit });
+    const executors = deployedCatalog(process.env);
+    if (process.env.SSH_RELAY === 'true' || process.env.RUNNER_PROVISION === 'true') emit({ code: 'UNVERIFIED_EXECUTOR_DISABLED' });
+    let integration;
+    if (config.coreConfigPath) {
+      try { integration = new CoreIntegration({ settings: readCoreSettings(config.coreConfigPath), db, config }); }
+      catch { emit({ code: 'CORE_INTEGRATION_CONFIG_DISABLED' }); }
+    }
+    const { app, queue } = await createApp({ db, config, kms, executors, integration, log: emit });
+    if (integration) await integration.listen(queue).catch(() => emit({ code: 'CORE_INTEGRATION_LISTENER_UNAVAILABLE' }));
     let closing;
     function close() {
       if (closing) return;
       closing = app.close().then(() => {
+        integration?.close();
         db.close();
         unlock();
       }).catch(() => { emit({ code: 'SHUTDOWN_FAILURE' }); process.exitCode = 1; });

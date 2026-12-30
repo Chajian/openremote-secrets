@@ -5,8 +5,9 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const keyArn = /^arn:(aws|aws-us-gov|aws-cn):kms:([a-z0-9-]+):[0-9]{12}:key\/(mrk-[0-9a-f]{32}|[0-9a-f-]{36})$/;
 
 export function configFromEnv(env = process.env) {
-  if ((env.SECRETS_MODE ?? 'standalone') !== 'standalone') {
-    throw Error('Only standalone mode is available');
+  const mode = env.SECRETS_MODE ?? 'standalone';
+  if (!['standalone', 'integrated'].includes(mode) || mode === 'integrated' && !env.CORE_CONFIG) {
+    throw Error('Integrated mode requires explicit Core configuration');
   }
   if (env.KMS_PROVIDER && env.KMS_PROVIDER !== 'aws') {
     throw Error('The service requires the AWS KMS provider');
@@ -41,6 +42,8 @@ export function configFromEnv(env = process.env) {
   const port = Number(env.PORT ?? 8080);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw Error('Invalid PORT');
   return {
+    mode,
+    coreConfigPath: mode === 'integrated' ? env.CORE_CONFIG : undefined,
     origin: origin.origin,
     rpId: origin.hostname,
     environment,

@@ -3,7 +3,8 @@ import { chmodSync, linkSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { conflict } from './common.mjs';
 
-const migrations = [new URL('../migrations/001-initial.sql', import.meta.url)];
+const migrations = [new URL('../migrations/001-initial.sql', import.meta.url), new URL('../migrations/002-executors.sql', import.meta.url),
+  new URL('../migrations/003-core-context.sql', import.meta.url)];
 const schemaVersion = migrations.length;
 
 export function transaction(db, process) {

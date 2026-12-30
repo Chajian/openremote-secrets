@@ -1,0 +1,21 @@
+services:
+  secrets:
+    build:
+      context: ..
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    env_file: ../.env
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - 127.0.0.1:8080:8080
+    volumes:
+      - /srv/openremote-secrets:/var/lib/openremote-secrets
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3

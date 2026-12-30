@@ -1,0 +1,15 @@
+{
+  "deployment": "qa-core",
+  "coreOrigin": "https://core.example.invalid",
+  "callbackOrigin": "https://core-internal.example.invalid:8443",
+  "listenHost": "127.0.0.1",
+  "listenPort": 8444,
+  "caFile": "/etc/ors/ca.pem",
+  "keyFile": "/etc/ors/service.key",
+  "certificateFile": "/etc/ors/service.pem",
+  "peerPins": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "coreOwnerId": "00000000-0000-4000-8000-000000000001",
+  "localOwnerId": "00000000-0000-4000-8000-000000000002",
+  "clientIds": ["00000000-0000-4000-8000-000000000003"],
+  "allowedTargets": ["qa-ssh", "qa-runner-assignment"]
+}

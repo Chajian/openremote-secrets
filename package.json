@@ -1,0 +1,31 @@
+{
+  "name": "openremote-secrets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "scripts": {
+    "start": "node src/main.mjs serve",
+    "admin": "node src/main.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node --test test/browser.spec.mjs",
+    "test:poc": "node --test test/poc/*.test.mjs",
+    "openapi": "node scripts/openapi.mjs",
+    "test:production": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@aws-crypto/client-node": "5.0.2",
+    "@aws-sdk/client-kms": "3.1199.0",
+    "@aws-sdk/credential-providers": "3.1199.0",
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
+    "@smithy/node-http-handler": "4.14.2",
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "ssh2": "1.17.0"
+  }
+}

@@ -33,3 +33,5 @@ A self-hosted credential service with mobile approvals and an optional OpenRemot
 ## 独立服务 P00–P03
 
 本分支增加 Node.js 24 独立服务、SQLite、WebAuthn 和 AWS KMS 信封加密。通过测试入口验证合成目标的凭据录入、审批与回查。部署、测试和限制见[运行手册](docs/RUNBOOK.md)、[本地验收](docs/VERIFICATION.md)和 [OpenAPI 3.1](contracts/openapi.json)。
+
+P04–P06 的本地实现增加可选 Core 适配、固定目标 SSH 查询与已有 Runner 分配。真实环境仍需验证。参见 [P04–P06 验收](docs/VERIFICATION-P04-P06.md)。

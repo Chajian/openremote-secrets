@@ -1,0 +1,27 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.kdbx
+*.jks
+.ssh/
+secrets/
+credentials/
+config.toml
+
+# Local state and outputs
+*.db
+*.db-*
+*.sqlite*
+*.log
+data/
+backups/
+node_modules/
+dist/
+coverage/
+.DS_Store

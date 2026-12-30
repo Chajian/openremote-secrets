@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenRemote Secrets</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/webauthn.js"></script>
+  <script defer src="/ui.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>OpenRemote Secrets</h1>
+      <button id="logout" type="button" hidden>退出</button>
+    </header>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="entry" hidden>
+      <h2 id="entry-title">登录</h2>
+      <form id="setup" hidden novalidate>
+        <p>使用服务器管理终端一次性生成的初始化代码。</p>
+        <label for="setup-code">初始化代码</label>
+        <input id="setup-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" required>
+        <button type="submit">注册第一枚通行密钥</button>
+      </form>
+      <button type="button" id="signin" hidden>使用通行密钥登录</button>
+    </section>
+    <div id="dashboard" hidden>
+      <nav aria-label="管理">
+        <a href="#requests">审批与记录</a>
+        <a href="#credentials">凭据</a>
+        <a href="#targets">目标</a>
+        <a href="#passkeys">通行密钥</a>
+        <a href="#audit">审计</a>
+      </nav>
+      <section id="requests">
+        <div class="section-top">
+          <h2>审批与记录</h2>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+        <form id="request-form" hidden>
+          <label for="action">固定只读动作</label>
+          <select id="action" required></select>
+          <button type="submit">申请使用</button>
+        </form>
+        <p id="no-actions" hidden>当前没有启用的动作。</p>
+        <div id="request-list"></div>
+      </section>
+      <section id="credentials">
+        <h2>凭据</h2>
+        <form id="secret-form" autocomplete="off" novalidate>
+          <label for="secret-alias">别名</label>
+          <input id="secret-alias" maxlength="48" required>
+          <label for="secret-kind">类型</label>
+          <select id="secret-kind">
+            <option value="ssh_private_key">SSH 私钥（未加密 PKCS#8 PEM）</option>
+            <option value="gitlab_api_token">GitLab API Token</option>
+            <option value="gitlab_runner_token">GitLab Runner Token</option>
+            <option value="synthetic">测试凭据</option>
+          </select>
+          <label for="secret-value">凭据内容</label>
+          <textarea id="secret-value" maxlength="8192" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required></textarea>
+          <button type="submit">验证并保存</button>
+        </form>
+        <p>撤销需先在上游完成。停用只阻止本服务继续使用，删除后的备份副本随保留期到期清除。</p>
+        <div id="secret-list"></div>
+      </section>
+      <section id="targets">
+        <h2>目标</h2>
+        <form id="target-form" hidden>
+          <label for="target-alias">目标别名</label>
+          <input id="target-alias" maxlength="48" required>
+          <label for="fixture">预配置测试目标</label>
+          <select id="fixture" required></select>
+          <label for="target-secret">测试凭据</label>
+          <select id="target-secret" required></select>
+          <button type="submit">验证并登记</button>
+        </form>
+        <div id="target-list"></div>
+      </section>
+      <section id="passkeys">
+        <h2>通行密钥</h2>
+        <p>请在独立验证器上登记备用通行密钥。全部验证器遗失时，请通过服务器管理终端冻结账户。</p>
+        <button id="add-factor" type="button">登记备用通行密钥</button>
+        <div id="factor-list"></div>
+      </section>
+      <section id="audit">
+        <h2>审计</h2>
+        <div id="audit-list"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -19,6 +19,8 @@ const message = {
 };
 let csrf;
 let actions = [];
+let targetPolicies = [];
+let credentials = [];
 let poll;
 
 async function api(path, body, method = body === undefined ? 'GET' : 'POST') {
@@ -127,17 +129,26 @@ async function enter(info) {
 
 function renderRequest(request) {
   const row = node('article');
+  const assign = request.actionId === 'gitlab.runner.assign.v1';
+  const actionTitle = assign ? '分配已有 Runner' : '只读磁盘查询';
   row.append(
     node('h3', request.targetAlias + ' · ' + (states[request.state] ?? request.state)),
     metadata([
-      ['动作', '只读磁盘查询'], ['来源', '本地网页 · 所有者'],
-      ['卷', request.params.volumeRef], ['凭据版本', String(request.version)],
-      ['影响', '只读，最多执行一次'], ['截止', date(request.expiresAt)],
+      ['动作', actionTitle], ['来源', request.source === 'core' ? 'OpenRemote · ' + request.client : '本地网页 · 所有者'],
+      ...(assign ? [['源项目', String(request.targetPolicy.sourceProjectId)], ['目标项目', String(request.targetPolicy.projectId)],
+        ['Runner', String(request.targetPolicy.runnerId)]] : [['卷', request.params.volumeRef]]),
+      ...(request.targetPolicy.hostFingerprint ? [['主机指纹', request.targetPolicy.hostFingerprint]] : []),
+      ['凭据版本', String(request.version)],
+      ['影响', assign ? '最多添加一条 Runner 项目关系' : '只读，最多执行一次'], ['截止', date(request.expiresAt)],
     ]),
   );
   if (request.state === 'UNKNOWN') row.append(node('p', '执行结果待核实。请对账后再处理。'));
   else if (request.reasonCode) row.append(node('small', request.reasonCode));
-  if (request.result) row.append(metadata([
+  if (request.result && assign) row.append(metadata([
+    ['目标项目', String(request.result.projectId)], ['Runner', String(request.result.runnerId)],
+    ['关系', ({ ASSIGNED: '已分配', ALREADY_PRESENT: '已存在', CONFIRMED_PRESENT: '对账已确认存在' })[request.result.relation]],
+  ]));
+  else if (request.result) row.append(metadata([
     ['总量（字节）', request.result.capacityBytes.toLocaleString()],
     ['已用（字节）', request.result.usedBytes.toLocaleString()],
     ['可用（字节）', request.result.availableBytes.toLocaleString()],
@@ -145,6 +156,13 @@ function renderRequest(request) {
   const controls = node('div');
   controls.className = 'controls';
   const path = '/v1/requests/' + request.id;
+  if (assign && request.state === 'UNKNOWN') {
+    controls.append(button('核对上游关系', async () => {
+      const assertion = await authenticate(await api(path + '/reconcile/challenge', {}));
+      await api(path + '/reconcile', assertion);
+      await refreshRequests();
+    }));
+  }
   if (request.state === 'PENDING') {
     controls.append(
       button('批准一次', async () => {
@@ -237,20 +255,22 @@ function renderSecret(secret) {
 }
 
 async function refresh() {
-  const [secrets, targets, fixtures, configuredActions, factors, audit] = await Promise.all([
-    api('/v1/secrets'), api('/v1/targets'), api('/v1/targets/fixtures'), api('/v1/actions'),
-    api('/v1/authenticators'), api('/v1/audit'),
+  const [secrets, targets, policies, configuredActions, factors, audit, integration] = await Promise.all([
+    api('/v1/secrets'), api('/v1/targets'), api('/v1/targets/policies'), api('/v1/actions'),
+    api('/v1/authenticators'), api('/v1/audit'), api('/v1/features'),
   ]);
   actions = configuredActions;
+  targetPolicies = policies;
+  credentials = secrets;
+  pick('link-core').hidden = !integration.enabled;
   pick('secret-list').replaceChildren(...secrets.map(renderSecret));
-  pick('secret-kind').querySelector('[value="synthetic"]').hidden = !fixtures.length;
+  pick('secret-kind').querySelector('[value="synthetic"]').hidden = !policies.some(policy => policy.kind === 'synthetic');
   pick('request-form').hidden = !actions.length;
   pick('no-actions').hidden = !!actions.length;
-  pick('target-form').hidden = !fixtures.length;
-  options(pick('action'), actions.map(action => [action.targetRef, action.alias + ' · 磁盘查询']));
-  options(pick('fixture'), fixtures.map(fixture => [fixture, fixture]));
-  options(pick('target-secret'), secrets.filter(secret => secret.kind === 'synthetic' && secret.status === 'ACTIVE')
-    .map(secret => [secret.id, secret.alias]));
+  pick('target-form').hidden = !policies.length;
+  options(pick('action'), actions.map(action => [action.targetRef, action.alias + (action.actionId === 'gitlab.runner.assign.v1' ? ' · 分配已有 Runner' : ' · 磁盘查询')]));
+  options(pick('fixture'), policies.map(policy => [policy.ref, policy.ref]));
+  showCredentials();
   pick('target-list').replaceChildren(...targets.map(target => node('p', target.alias)));
   pick('factor-list').replaceChildren(...factors.map(factor => {
     const row = node('article');
@@ -266,6 +286,18 @@ async function refresh() {
   await refreshRequests();
 }
 
+function showCredentials() {
+  const activePolicy = targetPolicies.find(policy => policy.ref === pick('fixture').value);
+  options(pick('target-secret'), credentials.filter(secret => secret.kind === activePolicy?.kind && secret.status === 'ACTIVE')
+    .map(secret => [secret.id, secret.alias]));
+}
+
+pick('fixture').addEventListener('change', showCredentials);
+event('link-core', 'click', async () => {
+  const detail = /^\/requests\/([0-9a-f-]{36})$/.exec(location.pathname);
+  const response = await api('/v1/integrations/core/begin', detail ? { returnId: detail[1] } : {});
+  location.assign(response.url);
+});
 event('setup', 'submit', async () => {
   const code = pick('setup-code').value;
   pick('setup-code').value = '';

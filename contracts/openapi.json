@@ -3708,6 +3708,142 @@
         }
       }
     },
+    "/v1/targets/policies": {
+      "get": {
+        "summary": "List approved configured target references and matching credential kinds",
+        "security": [
+          {
+            "browserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "pattern": "^[a-z0-9-]+$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "ssh_private_key",
+                          "gitlab_api_token",
+                          "gitlab_runner_token",
+                          "synthetic"
+                        ]
+                      },
+                      "actionId": {
+                        "type": "string",
+                        "enum": [
+                          "mock.disk.v1",
+                          "ssh.disk.v1",
+                          "gitlab.runner.assign.v1"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "ref",
+                      "kind",
+                      "actionId"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/targets": {
       "get": {
         "summary": "List this owner’s targets",
@@ -4123,7 +4259,11 @@
                     "properties": {
                       "actionId": {
                         "type": "string",
-                        "const": "mock.disk.v1"
+                        "enum": [
+                          "mock.disk.v1",
+                          "ssh.disk.v1",
+                          "gitlab.runner.assign.v1"
+                        ]
                       },
                       "targetRef": {
                         "type": "string",
@@ -4138,17 +4278,27 @@
                         "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._()\\-]*$"
                       },
                       "params": {
-                        "type": "object",
-                        "properties": {
-                          "volumeRef": {
-                            "type": "string",
-                            "const": "root"
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "volumeRef": {
+                                "type": "string",
+                                "const": "root"
+                              }
+                            },
+                            "required": [
+                              "volumeRef"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {},
+                            "required": [],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "volumeRef"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "required": [
@@ -4271,7 +4421,11 @@
                     },
                     "actionId": {
                       "type": "string",
-                      "const": "mock.disk.v1"
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
                     },
                     "targetRef": {
                       "type": "string",
@@ -4296,25 +4450,65 @@
                       "maxLength": 200
                     },
                     "params": {
-                      "type": "object",
-                      "properties": {
-                        "volumeRef": {
-                          "type": "string",
-                          "const": "root"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "volumeRef"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "source": {
                       "type": "string",
-                      "const": "local"
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
                     },
                     "permission": {
                       "type": "string",
-                      "const": "read-only"
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     },
                     "maxUses": {
                       "type": "integer",
@@ -4359,27 +4553,58 @@
                     "result": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "properties": {
-                            "capacityBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
                             },
-                            "usedBytes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "availableBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "capacityBytes",
-                            "usedBytes",
-                            "availableBytes"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         {
                           "type": "null"
@@ -4397,6 +4622,7 @@
                     "params",
                     "source",
                     "permission",
+                    "targetPolicy",
                     "maxUses",
                     "expiresAt",
                     "createdAt",
@@ -4505,7 +4731,11 @@
                   },
                   "actionId": {
                     "type": "string",
-                    "const": "mock.disk.v1"
+                    "enum": [
+                      "mock.disk.v1",
+                      "ssh.disk.v1",
+                      "gitlab.runner.assign.v1"
+                    ]
                   },
                   "targetRef": {
                     "type": "string",
@@ -4514,17 +4744,27 @@
                     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
                   },
                   "params": {
-                    "type": "object",
-                    "properties": {
-                      "volumeRef": {
-                        "type": "string",
-                        "const": "root"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "volumeRef": {
+                            "type": "string",
+                            "const": "root"
+                          }
+                        },
+                        "required": [
+                          "volumeRef"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {},
+                        "required": [],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "volumeRef"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 },
                 "required": [
@@ -4564,7 +4804,11 @@
                       },
                       "actionId": {
                         "type": "string",
-                        "const": "mock.disk.v1"
+                        "enum": [
+                          "mock.disk.v1",
+                          "ssh.disk.v1",
+                          "gitlab.runner.assign.v1"
+                        ]
                       },
                       "targetRef": {
                         "type": "string",
@@ -4589,25 +4833,65 @@
                         "maxLength": 200
                       },
                       "params": {
-                        "type": "object",
-                        "properties": {
-                          "volumeRef": {
-                            "type": "string",
-                            "const": "root"
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "volumeRef": {
+                                "type": "string",
+                                "const": "root"
+                              }
+                            },
+                            "required": [
+                              "volumeRef"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {},
+                            "required": [],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "volumeRef"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "source": {
                         "type": "string",
-                        "const": "local"
+                        "enum": [
+                          "local",
+                          "core"
+                        ]
                       },
                       "permission": {
                         "type": "string",
-                        "const": "read-only"
+                        "enum": [
+                          "read-only",
+                          "assign-existing"
+                        ]
+                      },
+                      "targetPolicy": {
+                        "type": "object",
+                        "properties": {
+                          "hostFingerprint": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "projectId": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "sourceProjectId": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "runnerId": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
                       },
                       "maxUses": {
                         "type": "integer",
@@ -4652,27 +4936,58 @@
                       "result": {
                         "anyOf": [
                           {
-                            "type": "object",
-                            "properties": {
-                              "capacityBytes": {
-                                "type": "integer",
-                                "minimum": 0
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "capacityBytes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "usedBytes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "availableBytes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "capacityBytes",
+                                  "usedBytes",
+                                  "availableBytes"
+                                ],
+                                "additionalProperties": false
                               },
-                              "usedBytes": {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              "availableBytes": {
-                                "type": "integer",
-                                "minimum": 0
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "projectId": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "runnerId": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "relation": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ALREADY_PRESENT",
+                                      "ASSIGNED",
+                                      "CONFIRMED_PRESENT"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "projectId",
+                                  "runnerId",
+                                  "relation"
+                                ],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": [
-                              "capacityBytes",
-                              "usedBytes",
-                              "availableBytes"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           {
                             "type": "null"
@@ -4690,6 +5005,7 @@
                       "params",
                       "source",
                       "permission",
+                      "targetPolicy",
                       "maxUses",
                       "expiresAt",
                       "createdAt",
@@ -4810,7 +5126,11 @@
                     },
                     "actionId": {
                       "type": "string",
-                      "const": "mock.disk.v1"
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
                     },
                     "targetRef": {
                       "type": "string",
@@ -4835,25 +5155,65 @@
                       "maxLength": 200
                     },
                     "params": {
-                      "type": "object",
-                      "properties": {
-                        "volumeRef": {
-                          "type": "string",
-                          "const": "root"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "volumeRef"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "source": {
                       "type": "string",
-                      "const": "local"
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
                     },
                     "permission": {
                       "type": "string",
-                      "const": "read-only"
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     },
                     "maxUses": {
                       "type": "integer",
@@ -4898,27 +5258,58 @@
                     "result": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "properties": {
-                            "capacityBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
                             },
-                            "usedBytes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "availableBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "capacityBytes",
-                            "usedBytes",
-                            "availableBytes"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         {
                           "type": "null"
@@ -4936,6 +5327,7 @@
                     "params",
                     "source",
                     "permission",
+                    "targetPolicy",
                     "maxUses",
                     "expiresAt",
                     "createdAt",
@@ -5215,7 +5607,11 @@
                     },
                     "actionId": {
                       "type": "string",
-                      "const": "mock.disk.v1"
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
                     },
                     "targetRef": {
                       "type": "string",
@@ -5240,25 +5636,65 @@
                       "maxLength": 200
                     },
                     "params": {
-                      "type": "object",
-                      "properties": {
-                        "volumeRef": {
-                          "type": "string",
-                          "const": "root"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "volumeRef"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "source": {
                       "type": "string",
-                      "const": "local"
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
                     },
                     "permission": {
                       "type": "string",
-                      "const": "read-only"
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     },
                     "maxUses": {
                       "type": "integer",
@@ -5303,27 +5739,58 @@
                     "result": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "properties": {
-                            "capacityBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
                             },
-                            "usedBytes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "availableBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "capacityBytes",
-                            "usedBytes",
-                            "availableBytes"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         {
                           "type": "null"
@@ -5341,6 +5808,7 @@
                     "params",
                     "source",
                     "permission",
+                    "targetPolicy",
                     "maxUses",
                     "expiresAt",
                     "createdAt",
@@ -5588,7 +6056,11 @@
                     },
                     "actionId": {
                       "type": "string",
-                      "const": "mock.disk.v1"
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
                     },
                     "targetRef": {
                       "type": "string",
@@ -5613,25 +6085,65 @@
                       "maxLength": 200
                     },
                     "params": {
-                      "type": "object",
-                      "properties": {
-                        "volumeRef": {
-                          "type": "string",
-                          "const": "root"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "volumeRef"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "source": {
                       "type": "string",
-                      "const": "local"
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
                     },
                     "permission": {
                       "type": "string",
-                      "const": "read-only"
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     },
                     "maxUses": {
                       "type": "integer",
@@ -5676,27 +6188,58 @@
                     "result": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "properties": {
-                            "capacityBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
                             },
-                            "usedBytes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "availableBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "capacityBytes",
-                            "usedBytes",
-                            "availableBytes"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         {
                           "type": "null"
@@ -5714,6 +6257,7 @@
                     "params",
                     "source",
                     "permission",
+                    "targetPolicy",
                     "maxUses",
                     "expiresAt",
                     "createdAt",
@@ -5860,7 +6404,11 @@
                     },
                     "actionId": {
                       "type": "string",
-                      "const": "mock.disk.v1"
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
                     },
                     "targetRef": {
                       "type": "string",
@@ -5885,25 +6433,65 @@
                       "maxLength": 200
                     },
                     "params": {
-                      "type": "object",
-                      "properties": {
-                        "volumeRef": {
-                          "type": "string",
-                          "const": "root"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "volumeRef"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "source": {
                       "type": "string",
-                      "const": "local"
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
                     },
                     "permission": {
                       "type": "string",
-                      "const": "read-only"
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     },
                     "maxUses": {
                       "type": "integer",
@@ -5948,27 +6536,58 @@
                     "result": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "properties": {
-                            "capacityBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
                             },
-                            "usedBytes": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "availableBytes": {
-                              "type": "integer",
-                              "minimum": 0
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "capacityBytes",
-                            "usedBytes",
-                            "availableBytes"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         {
                           "type": "null"
@@ -5986,6 +6605,7 @@
                     "params",
                     "source",
                     "permission",
+                    "targetPolicy",
                     "maxUses",
                     "expiresAt",
                     "createdAt",
@@ -6107,6 +6727,601 @@
         }
       }
     },
+    "/v1/requests/{id}/reconcile/challenge": {
+      "post": {
+        "summary": "Bind a read-only reconciliation challenge",
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "challengeId": {
+                      "type": "string",
+                      "minLength": 36,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "options": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "challengeId",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/requests/{id}/reconcile": {
+      "post": {
+        "summary": "Observe existing upstream assignment without reissuing it",
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 36,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "actionId": {
+                      "type": "string",
+                      "enum": [
+                        "mock.disk.v1",
+                        "ssh.disk.v1",
+                        "gitlab.runner.assign.v1"
+                      ]
+                    },
+                    "targetRef": {
+                      "type": "string",
+                      "minLength": 36,
+                      "maxLength": 36,
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "targetAlias": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._()\\-]*$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "client": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "params": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "volumeRef": {
+                              "type": "string",
+                              "const": "root"
+                            }
+                          },
+                          "required": [
+                            "volumeRef"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {},
+                          "required": [],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "core"
+                      ]
+                    },
+                    "permission": {
+                      "type": "string",
+                      "enum": [
+                        "read-only",
+                        "assign-existing"
+                      ]
+                    },
+                    "targetPolicy": {
+                      "type": "object",
+                      "properties": {
+                        "hostFingerprint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "projectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sourceProjectId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "runnerId": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    },
+                    "maxUses": {
+                      "type": "integer",
+                      "const": 1
+                    },
+                    "expiresAt": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "createdAt": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "APPROVED",
+                        "CLAIMED",
+                        "RUNNING",
+                        "SUCCEEDED",
+                        "DENIED",
+                        "CANCELLED",
+                        "CANCEL_REQUESTED",
+                        "EXPIRED",
+                        "FAILED",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "reasonCode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "capacityBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "usedBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "availableBytes": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "capacityBytes",
+                                "usedBytes",
+                                "availableBytes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "projectId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "runnerId": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "relation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ALREADY_PRESENT",
+                                    "ASSIGNED",
+                                    "CONFIRMED_PRESENT"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "projectId",
+                                "runnerId",
+                                "relation"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "actionId",
+                    "targetRef",
+                    "targetAlias",
+                    "version",
+                    "client",
+                    "params",
+                    "source",
+                    "permission",
+                    "targetPolicy",
+                    "maxUses",
+                    "expiresAt",
+                    "createdAt",
+                    "state",
+                    "reasonCode",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 36,
+              "maxLength": 36,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string",
+                    "minLength": 36,
+                    "maxLength": 36,
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                  },
+                  "credential": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                      },
+                      "rawId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024,
+                        "pattern": "^[A-Za-z0-9_-]+$"
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "public-key"
+                      },
+                      "response": {
+                        "type": "object",
+                        "properties": {
+                          "clientDataJSON": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          },
+                          "authenticatorData": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          },
+                          "signature": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2048,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          },
+                          "userHandle": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1024,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON",
+                          "authenticatorData",
+                          "signature"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "clientExtensionResults": {
+                        "type": "object",
+                        "properties": {
+                          "credProps": {
+                            "type": "object",
+                            "properties": {
+                              "rk": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [],
+                            "additionalProperties": false
+                          },
+                          "appid": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      "authenticatorAttachment": {
+                        "type": "string",
+                        "enum": [
+                          "platform",
+                          "cross-platform"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response",
+                      "clientExtensionResults"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "challengeId",
+                  "credential"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/audit": {
       "get": {
         "summary": "List this owner’s recent allowlisted audit events",
@@ -6188,6 +7403,121 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sanitized error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/features": {
+      "get": {
+        "summary": "Report whether the current account can verify its Core identity",
+        "security": [
+          {
+            "browserSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "linked"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }

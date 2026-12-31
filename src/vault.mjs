@@ -3,16 +3,19 @@ import { audit, invalidateRequests, transaction } from './db.mjs';
 import { encryptionContext } from './kms.mjs';
 import { conflict, invalid, notFound, unauthorized } from './common.mjs';
 import { sessionForId } from './identity.mjs';
+import { parseSshCredential } from './executors/ssh.mjs';
 
 export const kinds = ['ssh_private_key', 'gitlab_api_token', 'gitlab_runner_token', 'synthetic'];
 
 function credentialBytes(kind, value, testFixtures) {
   if (kind === 'ssh_private_key') {
-    // The first release accepts only the unencrypted PKCS#8 PEM format.
-    if (!/^-----BEGIN PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\r\n]+\r?\n-----END PRIVATE KEY-----\s*$/.test(value)) throw invalid();
+    // Keep older PKCS#8 values readable, and validate OpenSSH identities with the executor's parser.
     try {
-      const type = createPrivateKey(value).asymmetricKeyType;
-      if (!['ed25519', 'ec', 'rsa'].includes(type)) throw invalid();
+      if (value.startsWith('-----BEGIN PRIVATE KEY-----')) {
+        if (!['ed25519', 'ec', 'rsa'].includes(createPrivateKey(value).asymmetricKeyType)) throw invalid();
+      } else {
+        parseSshCredential(value.trim());
+      }
     } catch {
       throw invalid();
     }

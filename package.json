@@ -22,10 +22,10 @@
     "@simplewebauthn/browser": "14.2.0",
     "@simplewebauthn/server": "14.2.1",
     "@smithy/node-http-handler": "4.14.2",
-    "fastify": "5.12.10"
+    "fastify": "5.12.10",
+    "ssh2": "1.17.0"
   },
   "devDependencies": {
-    "playwright": "1.66.1",
-    "ssh2": "1.17.0"
+    "playwright": "1.66.1"
   }
 }

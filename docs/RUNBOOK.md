@@ -39,3 +39,17 @@
 - 对上游令牌先在上游撤销，再在界面记录。删除会丢弃数据库活动版本的密文。历史备份和数据库介质按保留策略处理。
 
 参考 [SQLite 在线备份](https://www.sqlite.org/backup.html) 和 [WebAuthn](https://www.w3.org/TR/webauthn-3/)。
+
+## P04 可选集成
+
+独立运行保持默认。集成只用明确批准的一组 Core 和 Secrets 所有者、MCP 客户端、精确资源及目标配置。按 [Core 对接样例](../deploy/core-integration.example.json) 设置 SECRETS_MODE=integrated 与 CORE_CONFIG。为双方准备专用 mTLS 证书，并经独立渠道核对叶证书 SHA-256 值。两侧内部监听仅允许对应服务访问。把回调只路由到该部署编号的单个 Core 实例。多实例需分别使用部署编号并做精确路由，相关部署未验收。
+
+首次打开集成审批时，先登录 Secrets，再选择“验证 OpenRemote 账号”。在原 Core 域名确认后返回同一审批单，用 Secrets 通行密钥批准。浏览器的 Core 验证失效时须重新确认身份。原执行引用到期、撤销或被重启丢失后重新发起。代理及监控必须省略认证回调的查询参数和内部正文。参见 [内部契约](../contracts/core-v1.md)。
+
+## P05/P06 动作
+
+在专用 QA 路径准备 [目标文件](../deploy/targets.example.json)，设置 TARGETS_FILE，并仅启用所需的 SSH_DIRECT 或 RUNNER_ASSIGN。两项默认关闭。目标地址、认证账户、指纹、项目、Runner、保护范围和标签须通过独立管理渠道确认。修改目标策略会使旧绑定失效。变更时使用新的目标引用，重新登记和审批。
+
+- S1 使用固定数值地址和 SSH 主机指纹，以及目标侧受限的只读账号。只允许查询根文件系统。私钥支持未加密 OpenSSH 格式和可转换的 RSA/EC PKCS#8 PEM。旧库中的 Ed25519 PKCS#8 记录需先替换成未加密 OpenSSH 版本。使用出口限制和目标侧 ForceCommand 等账号策略。参考 [SSH 主机身份](https://www.rfc-editor.org/rfc/rfc4251#section-4.1)。
+- R1 使用明确授权的专用调用身份。限制在可信命名空间内的两个私有项目及获准的、未锁定的受保护项目 Runner。授予查项目、查 Runner 和向指定项目分配所需的最小角色或细粒度权限。上游写入前后均查项目关系。回执不明时用页面“核对上游关系”只读观察。关系仍缺失时由上游管理员核对。参考 [GitLab Runners API](https://docs.gitlab.com/api/runners/#assign-a-runner-to-project)和 [细粒度权限](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens_rest/)。
+- SSH_RELAY 和 RUNNER_PROVISION 即使配置为启用也保持关闭，服务发出固定告警码。S2 仍需经批准的设备路径与 SSH-02 绑定验证，R2 仍需独立管理身份、隔离证据和安全注册交付渠道。

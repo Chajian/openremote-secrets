@@ -38,8 +38,9 @@
           <h2>审批与记录</h2>
           <button id="refresh" type="button">刷新</button>
         </div>
+        <button id="link-core" type="button" hidden>验证 OpenRemote 账号</button>
         <form id="request-form" hidden>
-          <label for="action">固定只读动作</label>
+          <label for="action">已登记动作</label>
           <select id="action" required></select>
           <button type="submit">申请使用</button>
         </form>
@@ -53,7 +54,7 @@
           <input id="secret-alias" maxlength="48" required>
           <label for="secret-kind">类型</label>
           <select id="secret-kind">
-            <option value="ssh_private_key">SSH 私钥（未加密 PKCS#8 PEM）</option>
+            <option value="ssh_private_key">SSH 私钥（未加密）</option>
             <option value="gitlab_api_token">GitLab API Token</option>
             <option value="gitlab_runner_token">GitLab Runner Token</option>
             <option value="synthetic">测试凭据</option>
@@ -70,9 +71,9 @@
         <form id="target-form" hidden>
           <label for="target-alias">目标别名</label>
           <input id="target-alias" maxlength="48" required>
-          <label for="fixture">预配置测试目标</label>
+          <label for="fixture">预配置目标</label>
           <select id="fixture" required></select>
-          <label for="target-secret">测试凭据</label>
+          <label for="target-secret">绑定凭据</label>
           <select id="target-secret" required></select>
           <button type="submit">验证并登记</button>
         </form>

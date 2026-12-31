@@ -1,0 +1,20 @@
+[
+  {
+    "ref": "qa-ssh",
+    "actionId": "ssh.disk.v1",
+    "address": "192.0.2.10",
+    "port": 22,
+    "username": "qa-readonly",
+    "hostFingerprint": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+    "ref": "qa-runner-assignment",
+    "actionId": "gitlab.runner.assign.v1",
+    "origin": "https://gitlab.example.invalid",
+    "sourceProjectId": 100,
+    "projectId": 200,
+    "namespaceId": 300,
+    "runnerId": 400,
+    "tags": ["qa-protected"]
+  }
+]

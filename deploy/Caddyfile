@@ -1,0 +1,7 @@
+secrets.example.invalid {
+    tls /etc/secrets-tls/fullchain.pem /etc/secrets-tls/privkey.pem
+    request_body {
+        max_size 40KB
+    }
+    reverse_proxy 127.0.0.1:8080
+}

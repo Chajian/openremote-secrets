@@ -2,7 +2,7 @@
 
 A self-hosted credential service with mobile approvals and an optional OpenRemote integration.
 
-**Status — design review (v0.10.0).** This repository currently contains specifications and an implementation plan. There is no deployable server, image or release yet. Use synthetic data for design reviews.
+**Status — standalone implementation preview.** Use synthetic data for local verification. QA and release gates are tracked in the verification notes.
 
 ## 项目目标
 
@@ -20,7 +20,7 @@ A self-hosted credential service with mobile approvals and an optional OpenRemot
 - [产品与技术规格](docs/SPEC.md)　服务边界、身份、接口、审批、SSH 和 Runner。
 - [实施与验收计划](docs/PLAN.md)　工作包、测试矩阵、灰度与失败处理。
 
-本版已纳入临时公钥先绑定再审批，以及 Core 重启时保留任务记录并重新核验权限。设计中的能力尚未实装或通过端到端验收。
+本版已纳入临时公钥先绑定再审批，以及 Core 重启时保留任务记录并重新核验权限。集成与上游场景的验收状态见本地验收记录。
 
 ## 参与评审
 
@@ -29,3 +29,7 @@ A self-hosted credential service with mobile approvals and an optional OpenRemot
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## 独立服务 P00–P03
+
+本分支增加 Node.js 24 独立服务、SQLite、WebAuthn 和 AWS KMS 信封加密。通过测试入口验证合成目标的凭据录入、审批与回查。部署、测试和限制见[运行手册](docs/RUNBOOK.md)、[本地验收](docs/VERIFICATION.md)和 [OpenAPI 3.1](contracts/openapi.json)。
